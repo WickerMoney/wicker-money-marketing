@@ -1,108 +1,195 @@
 ---
-title: "Unreleased — heading toward v0.8.0"
+title: "Unreleased — heading toward v0.9.0"
 version: null
 date: null
 unreleased: true
 ---
 
-Budgets and Import CSV move into sandboxed frames, so no bundled plugin runs in
-the app’s own page today. Import CSV sends its file to the API in pieces while
-you map the columns, which is what lets a frame import a file of up to 8 MB.
-Keyboard focus now moves across plugin frames at once and stays on a control
-while its request runs, Escape in the phone navigation drawer returns focus to
-the Menu button, and plugin frames download about 90 kB less. There is no
-migration. **Back up your database before upgrading**, as for any release. See
-[Upgrading](https://wickermoney.dev/docs/self-hosting/upgrading).
+Nothing below is released yet. Debt payoff gains custom order, lump sums with a what-if, a page for each
+debt and a balance estimated from your payments. A new bundled Reports plugin answers “where did the money go?”
+and can save a card for sharing with no dollar amounts by default. Deleting a transaction now shows an Undo. Plugins can
+ship themes, ask the host to save a file, and send notifications. There are six new migrations, 036 to 041, and
+two plugins (Debt payoff and Reports) read more of your data than before. **Back up your database before
+upgrading**, as for any release. This page mirrors the project’s CHANGELOG and will change until the release is tagged.
 
 ### Added
 
-- **Import CSV: staged upload (API).** A file can be sent in pieces and then
-  analyzed or imported by an `uploadId`: four new routes under the plugin’s own
-  (`upload/begin`, `upload/chunk`, `upload/finish` and `upload/abort`), and
-  `analyze` and `commit` accept an `uploadId` in place of `csv`. A file can be up
-  to 8,000,000 bytes, in at most 64 pieces. This is what lets a sandboxed frame
-  import a file larger than one message to the app. It is additive: sending the
-  `csv` body works as before, for scripts and the API. Uploads are held in the API
-  process’s memory (two live per user, gone 15 minutes after their last new piece
-  or once imported), so there is nothing to migrate and a restart empties them.
-  See
-  [Staged upload](https://wickermoney.dev/docs/api/overview#staged-upload).
-- **A `busy` prop and `guardBusy` in `@wickermoney/ui-kit`.** `Button`,
-  `IconButton`, `Field` and `SelectField` take `busy` for a request in flight: the
-  control stays focusable, looks disabled, ignores a click and says “Still
-  working. Try again in a moment.” to a screen reader. `guardBusy` is the same
-  guard for a plain element such as a checkbox. Additive: nothing existing
-  changes.
-- **`--wm-toast-height` in `@wickermoney/ui-kit`** (experimental, like the rest
-  of the toast). While a toast banner shows, its height is set on the parent
-  element so a stylesheet can keep a control out from behind it.
-- **More checks on the frame work.** The hostile-plugin test suite gains a phase
-  for the staged upload routes and grows from 149 attacks and 27 checks to 173
-  and 36. New browser checks drive the Budgets and Import CSV pages in their
-  frames, and the flaky checks found in v0.7.0 are steadier.
+- **Reports: a Share view and a card to save.** A fifth view, "Share", turns the
+  period into a picture sized for TikTok (1080 by 1920) and saves it as a PNG with
+  a visible "Save image" button. It starts with no dollar amounts, no merchant
+  names and no account names, only percentages (of income, and shares of spending)
+  and a ranking of your top categories; you can show each of income, spending, debt
+  payments, left over and saved as exact or rounded (to the nearest 10, 100 or 1,000),
+  show the category amounts, and show your top merchants by name. What you hide is
+  not on the page, in the picture, in its description or in its file name: the page,
+  the picture and its description are all drawn from one redacted copy of the report
+  that never held it. A period that went badly is told in words ("Spent 8% more than
+  came in"). The picture is drawn when you change a setting, so Save only hands it over; a
+  refused save says why in words ("Click Save again"). The settings live in the page
+  only and are not stored. Percentages and rankings still say something about your
+  money, and a shown amount lets anyone work out the others; the plugin README says so.
+  No new grant, route or table; no SDK, protocol, sandbox or CSP change. The web app’s
+  frame now passes the host’s existing `download` to a plugin page as a prop.
+- **Reports: a new bundled plugin for period reports.** A "Reports" page that
+  answers "where did the money go?" for last month (the default), this month, last
+  or this quarter, last or this year, year to date, or a range you type. Summary
+  shows income, spending, debt payments, what was left over and what was saved, each
+  with the change against the period before in words, then months, spending by
+  category, your Savings and Emergency fund accounts, Sinking funds, and how many
+  months the emergency fund would last (the runway, which includes debt payments
+  and says so when it rests on less than twelve months of history). Merchants
+  groups spending by business, folding `SQ *BLUE BOTTLE #12` and `Blue Bottle
+  Coffee` together, lets you add your own aliases, and suggests merges you accept
+  one at a time (stored transactions are never changed). Largest purchases lists
+  the biggest single purchases (split transactions by line), optionally without
+  recurring ones. Setup says what each account and category is for: a savings
+  account counts as Saved by default and a checking account does not until you say
+  so. The page runs in a sandboxed frame, is usable from the keyboard alone, keeps
+  focus where it was while a report loads, and announces each result. Redaction and
+  a share view are not part of this change. **Widened grants:** the plugin reads
+  `transactions`, `transaction_splits`, `categories`, `accounts` and
+  `recurring_items` (read-only; the last brings its companion tables), the widest
+  read surface of a bundled plugin; it can write nothing in `core`. **Migration
+  040** (additive, has a `down`) adds `plugin_reports.report_account_roles`,
+  `report_category_roles` and `report_merchant_aliases`, all under forced
+  row-level security with ownership-checked keys. The API gains nine routes under
+  `/api/v1/p/wickermoney.reports`; the data export includes the three tables
+  (`accountRoles`, `categoryRoles`, `merchantAliases`) and erase removes them. An
+  account or category with a report role is refused a plain delete with a message
+  that names it. No SDK or protocol change.
+- **Debt payoff: balance from payments.** Tell a debt where its payments are recorded
+  (a category, optionally narrowed by a merchant, or a recurring bill) and its balance
+  becomes an estimate: the balance you set, plus interest, less the payments since, shown
+  with an "Estimated from <date>" tag, a list of the counted payments, and notes about
+  overlaps, an old balance or a missing source. "Reconcile" sets the real balance from a
+  statement. The plan starts from the estimate and agrees with it month by month. Debts with
+  no source are unchanged. Cards are payoff-only (a new charge in the payment category would
+  count as a payment), and mortgage escrow and extra principal paid elsewhere are for
+  Reconcile. **Widened grants:** the plugin now reads transactions, splits, categories and
+  recurring items (read-only); migration 041 adds five columns to its debts, which the export
+  includes (there is no plugin-data import).
+- **Debt payoff: a page for each debt.** Choose a debt’s name under "Your debts"
+  to open its page: balance, rate and minimum, its place in the active strategy,
+  its schedule and payoff date, and the lump sums that touch it, with Edit and
+  Remove, and Previous and Next to walk the list. A "Put $X here" form shows the
+  debt-free date and the interest saved against the current plan if you add that
+  amount to this debt every month, or once on a date, without saving anything;
+  the answer is announced in the page’s live region. The page is a second page of
+  the plugin, reached from the list and not listed in the navigation. The API
+  gains `POST /plan/put-here` (read-only). No migration, grant, SDK or protocol
+  change.
+- **Debt payoff: lump sums and a what-if.** Record a one-off payment (a bonus, a
+  tax refund) with a date, an amount, an optional note, and optionally part of
+  it aimed at particular debts. The plan pays it on the first payment date on or
+  after its date, after that month’s interest and minimums: first the parts
+  aimed at a debt, then the debt the strategy would pay next, for snowball,
+  avalanche and Custom order alike. A lump sum dated before today is ignored by
+  the plan, because the balances already include it; the page says so and offers
+  to remove it. A "What if?" form shows the debt-free date and the interest a
+  lump sum would save against the current plan, without saving anything, and the
+  result is announced in the page’s live region. The API gains `GET/POST
+  /lump-sums`, `PUT/DELETE /lump-sums/:id` and `POST /plan/what-if`; `GET /plan`
+  reports what it did with each lump sum (`lumpSums`) when there are any, and the
+  data export includes `lumpSums` (an older export without it is unaffected).
+  Plans with no lump sums are byte-for-byte what they were. **Migration 037**
+  (additive, has a `down`) adds `plugin_debt_payoff.lump_sums` and
+  `lump_sum_allocations`, both under forced row-level security. No grant, SDK or
+  protocol change.
+- **Debt payoff: Custom order.** A third strategy beside snowball and avalanche:
+  the extra money goes to your debts in an order you set, skipping any that are
+  paid off or left out of the plan. Choose it under "Payoff plan" and a list
+  appears with Move up and Move down on every debt (no drag, so it works from a
+  keyboard and a screen reader says the new position). The order is saved, is
+  the order "Your debts" is listed in, and is included in the data export
+  (`sort_order`). The API gains `PUT /debts/order` (the whole list in one
+  request) and accepts `custom` as a strategy. Snowball and avalanche plans are
+  unchanged. **Migration 036** (additive, has a `down`) allows the new value in
+  the strategy check; going back moves anyone on Custom order to avalanche.
+- **Undo for a deleted transaction.** Deleting a transaction (or a transfer, both
+  sides) now shows a toast with an Undo button. Undo puts it back as it was,
+  including its splits, its link to a recurring occurrence and its dismissed
+  suggestions, unless an account or category it uses has been deleted since. The
+  deleted transaction is kept for `UNDO_TTL_SECONDS` (default 600, which is 10
+  minutes; 30 to 3600; `0` turns Undo off). **Migration 039** (additive, has a
+  `down`) adds `core.transaction_undo_snapshots`. The API gains
+  `POST /api/v1/transaction-undos/:id/restore`. "Erase my data" removes the
+  saved copies, and the data export does not include them.
 
 ### Changed
 
-- **Budgets runs in a sandboxed frame.** The Budgets page and the Budget
-  breakdown widget no longer run in the app’s own page. They read and write
-  through the app, with only the plugin’s own routes and the table reads its
-  manifest lists. The page loads its categories and accounts once, when it opens,
-  so a category or account added elsewhere shows after a reload, and holding
-  Enter on “Previous” no longer ends in “This plugin is sending requests too
-  fast”. The result of “Start this month”, and a failed remove, now appear in the
-  section they belong to instead of at the top of the page.
-- **Import CSV runs in a sandboxed frame.** The page no longer runs in the app’s
-  own page, which leaves no bundled plugin there today. It sends the file as soon
-  as it is chosen, while you map the columns, and then checks and imports by
-  upload id. Large files work as before (a 100,000-row import was tested). A file
-  that cannot be sent, an expired upload and a lost answer each show a message
-  with a retry. Leaving the page mid-upload does not release the upload: it is
-  held until it expires, 15 minutes later, and counts against the limit of two. A
-  frame uses about 130 MiB more browser memory than the page did, measured in
-  headless Chromium.
-- **Plugin frames download about 90 kB less.** The frame’s start-up no longer
-  loads parts it did not need (447,151 to 356,459 bytes of JavaScript,
-  uncompressed, measured when the change was made).
-- **No bundled plugin runs in the app’s own page, and what that means.** All
-  seven bundled plugins run in sandboxed frames, and which plugins may run in the
-  page is a list inside the host that is empty. The code that would load a listed
-  plugin into the page is still in the app; nothing in the image uses it. The
-  sandbox has the same known gaps (it doesn’t stop prerender or WebRTC requests
-  in Chromium) and still hasn’t been independently reviewed. A frame can call
-  every route of its own plugin, so the Budgets frame can change budgets and the
-  Import CSV frame can analyze, import and undo imports; the sandbox holds a
-  frame to those routes and the reads its manifest lists, and no further. See
-  [How much a plugin is trusted](https://wickermoney.dev/docs/features/plugins#how-much-a-plugin-is-trusted).
-- **The README’s Transactions screenshots show the current recurring column**
-  (light and dark). Six other screenshot pairs are still out of date.
+- `DELETE /api/v1/transactions/:id` still answers `204` and takes no body, but
+  with `?undo=1` it answers `200` with `{ "undo": null | { "id", "expiresAt",
+  "kind" } }`. A deleted transaction is now kept for the TTL (default 10 minutes)
+  before it is gone for good. Plugin tokens cannot restore.
+- **Plugin SDK: `contributes.themes` in the manifest.** A plugin manifest may
+  declare colour themes (`id`, `label`, `mode`, and `tokens`). Only a fixed set
+  of `--wm-` colour and length tokens is accepted, with plain colour and length
+  values: no `url()`, `calc()`, named colour, `;`, braces or unknown field, at
+  most 8 themes of at most 16 KiB together. The web app reads and offers them
+  (see "Themes from plugins" below).
+- **Themes from plugins.** A theme an enabled plugin declares in
+  `contributes.themes` now appears in the account menu’s theme switcher, under
+  "Plugin themes" beside Light, Dark and System, each marked "Plugin: <plugin
+  name>". The app validates every theme again with the plugin SDK’s validator
+  before listing it, so a manifest that skipped the API’s check cannot add one
+  that does not pass; a bad theme costs only itself. A theme is applied by
+  setting its `--wm-` tokens as custom properties on the page (no stylesheet, no
+  `style` text, no `url()`), and the light or dark base it was written for. The
+  choice is remembered in this browser apart from the Light, Dark or System
+  choice, which stays as the previous choice: disabling or removing the plugin
+  takes its themes off the open page and returns to that choice. A theme that
+  fails a minimum-contrast rule (WCAG 4.5:1 for text pairs, 3:1 for the accent)
+  is still listed, flagged "Low contrast", and the menu says which pairs fall
+  short while it is in use. At most 24 plugin themes are listed. There is no
+  bundled theme plugin and no way to write a theme in the app yet. No API,
+  migration, grant, SDK or frame change; the frame’s policy and sandbox are
+  untouched, and frames receive the theme as before.
+- **Plugin protocol: a frame can ask the host to save a file.** A plugin that
+  ships with the app (Wicker Money’s own, never one you add) can send a
+  `download` message with a name, a type and the bytes, and the host starts the
+  browser’s download and shows "Saved <name> from <plugin>". Only after a click
+  or key press in that plugin; txt, csv, json, png, jpg or pdf, at most 5 MiB;
+  the host checks the bytes, picks a safe name with the extension that matches
+  the checked type, and allows one file per 5 seconds per plugin. Plugins that
+  are not bundled are refused (`grant_denied`). The sandbox and the frame’s
+  content security policy are unchanged. SDK: `host.download(...)`,
+  `DOWNLOAD_TYPES`, `MAX_DOWNLOAD_BYTES` and five new error codes.
+- **Plugin notifications: `ctx.notify` now works.** With the `notify`
+  permission in its manifest, a plugin shows a short text toast in the host,
+  prefixed with the plugin’s name (no callback, no link, no markup), at most 3
+  per 10 seconds and 2 visible per plugin. The owner is told which plugins ask
+  for it when switching one on.
+- **Import CSV: a stage upload is released when you leave.** Starting a new
+  upload now replaces your oldest unfinished one instead of refusing, and the
+  uploader sends a best-effort `closing` message the frame can answer with
+  `upload/abort`. Leaving the page still cannot be relied on to deliver it, so
+  the replace-the-oldest rule is what frees the memory.
+- **Database: the unused trigram index on transaction merchants is dropped.**
+  `ix_transactions_merchant_trgm` (added in migration 015 for `ILIKE '%text%'`
+  search) could never be used by the app: it runs under row-level security,
+  where `ILIKE`, `LIKE` and `lower()` are not leakproof, so the search always
+  read the person’s rows by `user_id` and filtered them. The index only cost
+  space (about 46 MB per million transactions) and insert time (about 5%).
+  Search results, their order and their speed are unchanged. **Migration 038**
+  (has a `down`) drops it; `down` rebuilds it exactly as 015 did. The `pg_trgm`
+  extension stays installed. A privileged role that is not subject to
+  row-level security could use such an index, which is an option if search ever
+  runs outside it.
 
 ### Fixed
 
-- **Focus and Tab order in plugin frames.** Tab at the last control of a plugin
-  page or widget, and Shift+Tab at its first, now moves focus on the page at once,
-  with no extra stop between two adjacent frames; at the end of a page whose last
-  thing is a frame, focus goes round to the skip link. Tab is left alone while a
-  modal dialog is open inside the frame. In the Forecast Tab-order check, the next
-  Tab after the last control went back into the frame in 2 of 10 runs before and
-  0 of 10 after.
-- **Buttons, switches and checkboxes keep focus while a request runs.** Table
-  actions, a form’s Save, the plugin switches, two checkboxes and the Debt payoff
-  strategy buttons were disabled while their request ran, which dropped keyboard
-  focus to the page. They now keep focus, look disabled and ignore a click. Four
-  Import CSV buttons still disable themselves.
-- **Escape in the open phone navigation drawer** (and a tap on its backdrop)
-  returns focus to the Menu button.
-- **A table wider than its room can be scrolled with the keyboard.** While the
-  shared table overflows, its scroller is a Tab stop with a visible focus ring. A
-  table that fits adds no Tab stop.
-- **A plugin page frame is as tall as its page.** The last card is no longer 19
-  pixels short of where it sits in the app.
-- **Import CSV on a phone.** In the frame the page was 61 pixels wider than the
-  window; each table now scrolls inside its own keyboard-reachable region, and
-  undone rows in the history are readable in both themes.
-
-### Migrations
-
-None. Staged uploads are kept in the API process’s memory, not the database, so
-there is nothing to run and nothing to undo: the previous image runs against the
-database as it is.
+- Budgets: a refusal on the window or allowance form that belongs to no one field now takes focus and is
+  announced, as a field error already did.
+- Budgets: categories and accounts are read again when the page becomes visible after being hidden, so a category
+  or account added in another tab is offered without reopening the page.
+- Budgets: the lines, allowances and "Spent with no budget" tables are named for screen readers (a hidden caption).
+- **Import CSV: keyboard focus stays on the button while a request runs.** Check
+  for duplicates, Show more, Import and Undo were `disabled` while their request
+  ran, which dropped focus to the top of the page. They now use the ui-kit `busy`
+  state: still focusable, `aria-disabled`, a second press does nothing and says
+  "Still working". Import still really disables when there is nothing to import,
+  and Check for duplicates while no account is chosen.
+- Budgets: saving a window that starts on the same day as another line for the category now says it overlaps (a
+  `409`, with the message beside the form) instead of failing with "Something went wrong." (a `500`).
+- Keyboard focus no longer stops on a plugin frame that has nothing to focus (such as the Budget breakdown card): Tab and
+  Shift+Tab go on past it.
