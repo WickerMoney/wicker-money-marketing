@@ -28,17 +28,21 @@ const shipped = [
   ['Budgets and Import CSV in sandboxed frames (v0.8.0)', 'The Budgets page and widget and the Import CSV page now run in sandboxed frames, so no bundled plugin runs in the app’s own page today. Import CSV sends its file to the app in pieces while you map the columns, which lets a frame import a file of up to 8 MB. A frame can still call every route of its own plugin, so Budgets can change budgets and Import CSV can import and undo imports. The sandbox has the same known gaps and hasn’t been independently reviewed.'],
   ['Focus that follows the page (v0.8.0)', 'Tab and Shift+Tab move across plugin frames at once, buttons, switches and checkboxes keep keyboard focus while their request runs, Escape in the phone navigation drawer returns focus to the Menu button, and plugin frames download about 90 kB less. Four Import CSV buttons still disable themselves while a request runs.'],
   ['Late and missed items (v0.8.0)', 'On the Recurring page, the “Did these land?” panel lists what is late or missed with a Find payment button, which looks 30 days either side of a due date, and folds dismissed suggestions away behind a “Dismissed” button with Undo for a misclick.'],
+  ['Debt payoff: order, lump sums and a page for each debt (v0.9.0)', 'A third strategy, Custom order, where you set the order with Move up and Move down. Record a one-off payment (a bonus, a tax refund) and see in a what-if the debt-free date and interest it would save. Each debt gets its own page with a “Put money here” calculator, and a debt can follow its payments (a category or a recurring bill) so its balance is estimated instead of typed in.'],
+  ['Reports (v0.9.0)', 'A new bundled plugin that answers “where did the money go?” for a month, quarter or year: a summary, merchants and largest purchases. A Share view saves a 1080 by 1920 picture with no dollar amounts, merchant names or account names unless you choose to show them. Reports reads more of your data than any other bundled plugin (transactions, splits, categories, accounts and recurring items) and writes only its own tables.'],
+  ['Undo for a deleted transaction (v0.9.0)', 'Deleting a transaction or a transfer shows a notification with an Undo button for 10 minutes. The time is a setting (UNDO_TTL_SECONDS, 30 to 3600 seconds, or 0 to turn Undo off).'],
+  ['Themes, saving a file and notifications for plugins (v0.9.0)', 'A plugin can declare colour themes that appear in the theme switcher. A bundled plugin can ask the app to save a file after you press a button, and a plugin can raise a notification. No bundled theme exists yet. Six migrations, 036 to 041: back up your database before upgrading.'],
 ]
 
 const now = [
-  'Closing what the soak on the :edge image and a real-device pass turn up. Firefox, Safari, a screen reader, a real phone and arm64 have not been checked for the frame work, the notifications, the Budgets and Import CSV frames, the staged upload, or the focus changes.',
+  'Closing what the soak and a real-device pass turn up. Firefox, Safari, a screen reader, a real phone and arm64 have not been checked for the frame work, the notifications, the Budgets and Import CSV frames, the staged upload, the focus changes, or the new Reports and per-debt pages, the Share card and its download, Undo and themes.',
   'Closing the known gaps in the plugin sandbox (prerender and WebRTC requests from a frame in Chromium). A test of the obvious browser controls found none that closes them yet, so they stay documented.',
 ]
 
 const next = [
   'Faster deep amount-sorted pages and merchant search on very large ledgers.',
-  'More end-to-end browser tests of the app’s flows. A first set of smoke specs is in the repository, but it isn’t part of the regular test run and hasn’t been run under Docker yet.',
-  'A per-plugin theme contribution point, so a plugin can ship an additional theme alongside the built-in light/dark/system switcher. The manifest field and the switcher are built but not released yet; still to do are a bundled theme plugin and a way to author a theme in the app.',
+  'More end-to-end browser tests of the app’s flows. Twenty specs are in the repository, but they aren’t part of the regular test run and haven’t been run under Docker yet.',
+  'A per-plugin theme contribution point, so a plugin can ship an additional theme alongside the built-in light/dark/system switcher. The manifest field and the switcher shipped in v0.9.0; still to do are a bundled theme plugin and a way to author a theme in the app.',
 ]
 
 const later = [
@@ -72,7 +76,7 @@ const later = [
 
   <section class="wmm-section wmm-section--alt">
     <div class="wmm-container">
-      <h2><span class="wmm-status-badge wmm-status-badge--shipped">Shipped</span> Through v0.8.0</h2>
+      <h2><span class="wmm-status-badge wmm-status-badge--shipped">Shipped</span> Through v0.9.0</h2>
       <table>
         <tbody>
           {shipped.map(([name, note]) => (
@@ -90,7 +94,7 @@ const later = [
   <section class="wmm-section">
     <div class="wmm-container wmm-roadmap-grid">
       <div>
-        <h2><span class="wmm-status-badge wmm-status-badge--now">Now</span> After v0.8.0</h2>
+        <h2><span class="wmm-status-badge wmm-status-badge--now">Now</span> After v0.9.0</h2>
         <ul>
           {now.map((item) => <li>{item}</li>)}
         </ul>
@@ -121,7 +125,7 @@ const later = [
         <em>interprets</em> money &mdash; budgets, forecasting, FIRE, importers
         &mdash; is a plugin built against <code>@wickermoney/plugin-sdk</code>. A fresh
         install is useful on its own; bundled plugins are built against the same SDK a
-        third-party plugin would use. Today all seven run in a sandboxed frame, and no
+        third-party plugin would use. Today all eight run in a sandboxed frame, and no
         bundled plugin runs in the app's own page. The sandbox has known gaps and
         hasn't been independently reviewed, and a plugin keeps full say over its
         own data. An operator can add a third-party plugin by hand as an experimental feature,
